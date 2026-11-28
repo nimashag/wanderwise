@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { MapPin } from 'lucide-react'
+import { Input } from '@/components/ui/input'
 
 let placesLibraryPromise
 
@@ -6,17 +8,38 @@ function loadPlacesLibrary(apiKey) {
   if (!placesLibraryPromise) {
     placesLibraryPromise = new Promise((resolve, reject) => {
       if (window.google?.maps?.importLibrary) {
-        resolve(window.google.maps.importLibrary('places'))
+        window.google.maps.importLibrary('places').then(resolve, reject)
+        return
+      }
+
+      if (window.google?.maps) {
+        reject(new Error('Google Maps was already loaded without the Places library. Refresh the page and try again.'))
         return
       }
 
       const script = document.createElement('script')
-      const params = new URLSearchParams({ key: apiKey, v: 'weekly', loading: 'async' })
+      const callbackName = '__wanderwiseGoogleMapsReady'
+      const params = new URLSearchParams({
+        key: apiKey,
+        v: 'weekly',
+        loading: 'async',
+        callback: callbackName,
+      })
       script.src = `https://maps.googleapis.com/maps/api/js?${params}`
       script.async = true
       script.defer = true
-      script.onload = () => resolve(window.google.maps.importLibrary('places'))
-      script.onerror = () => reject(new Error('Google Maps could not be loaded. Check your API key and Maps Platform settings.'))
+      window[callbackName] = () => {
+        delete window[callbackName]
+        if (typeof window.google?.maps?.importLibrary !== 'function') {
+          reject(new Error('Google Maps loaded without its library loader. Check the Maps JavaScript API configuration.'))
+          return
+        }
+        window.google.maps.importLibrary('places').then(resolve, reject)
+      }
+      script.onerror = () => {
+        delete window[callbackName]
+        reject(new Error('Google Maps could not be loaded. Check your API key and Maps Platform settings.'))
+      }
       document.head.appendChild(script)
     }).catch((error) => {
       placesLibraryPromise = undefined
@@ -51,7 +74,6 @@ function DestinationAutocomplete({ apiKey, onSelect }) {
 
   useEffect(() => {
     if (!places || input.trim().length < 2) {
-      setSuggestions([])
       return undefined
     }
 
@@ -77,7 +99,7 @@ function DestinationAutocomplete({ apiKey, onSelect }) {
   }, [input, places])
 
   async function chooseDestination(prediction) {
-    setInput(prediction.text.toString())
+    const label = prediction.text.toString()
     setSuggestions([])
     setError('')
 
@@ -85,25 +107,40 @@ function DestinationAutocomplete({ apiKey, onSelect }) {
       const place = prediction.toPlace()
       await place.fetchFields({ fields: ['formattedAddress', 'location'] })
       onSelect({
-        name: prediction.text.toString(),
-        address: place.formattedAddress,
-        placeId: prediction.placeId,
-        location: place.location
-          ? { lat: place.location.lat(), lng: place.location.lng() }
-          : null,
+        label,
+        value: {
+          description: label,
+          place_id: prediction.placeId,
+          formatted_address: place.formattedAddress,
+          location: place.location
+            ? { lat: place.location.lat(), lng: place.location.lng() }
+            : null,
+        },
       })
     } catch {
-      onSelect({ name: prediction.text.toString(), placeId: prediction.placeId })
+      onSelect({
+        label,
+        value: {
+          description: label,
+          place_id: prediction.placeId,
+        },
+      })
     }
+    setInput(label)
   }
 
   return (
     <div className="relative w-full">
-      <input
+      <MapPin
+        className="pointer-events-none absolute left-4 top-1/2 z-10 size-5 -translate-y-1/2 text-muted-foreground"
+        aria-hidden="true"
+      />
+      <Input
         type="text"
         value={input}
         onChange={(event) => {
           setInput(event.target.value)
+          setSuggestions([])
           onSelect(null)
         }}
         onKeyDown={(event) => {
@@ -114,7 +151,7 @@ function DestinationAutocomplete({ apiKey, onSelect }) {
         role="combobox"
         aria-autocomplete="list"
         aria-expanded={suggestions.length > 0}
-        className="h-[52px] w-full rounded-xl border border-border bg-background px-4 text-foreground shadow-sm outline-none transition placeholder:text-muted-foreground focus:border-blue-600 focus:ring-4 focus:ring-blue-600/15"
+        className="h-14 rounded-xl border-border bg-background pl-12 pr-4 text-base shadow-sm transition-shadow placeholder:text-muted-foreground focus-visible:border-blue-600 focus-visible:ring-4 focus-visible:ring-blue-600/15"
       />
       {suggestions.length > 0 && (
         <ul className="absolute z-50 mt-2 max-h-72 w-full overflow-auto rounded-xl border border-border bg-background p-1 shadow-lg" role="listbox">
