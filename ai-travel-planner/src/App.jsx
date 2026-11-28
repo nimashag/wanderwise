@@ -1,11 +1,14 @@
-import { Button } from '@/components/ui/button'
 import './App.css'
+import Hero from './components/custom/Hero'
+import Header from './components/custom/Header'
 
 function App() {
+
   return (
     <>
-      <h2>Welcome to the AI Travel Planner</h2>
-      <Button>Submit</Button>
+      <Header />
+      {/* Hero */}
+      <Hero />
     </>
   )
 }
