@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowRight, CalendarDays, Coins, UsersRound } from 'lucide-react'
+import { CalendarDays, Coins, UsersRound } from 'lucide-react'
 import DestinationAutocomplete from '@/components/custom/DestinationAutocomplete'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -7,10 +7,40 @@ import { SelectBudgetOptions, SelectTravelsList } from '@/constants/options'
 
 function CreateTrip() {
   const [destination, setDestination] = useState(null)
+  const [formData, setFormData] = useState({
+    location: null,
+    noOfDays: '',
+    budget: '',
+    travelers: '',
+  })
+  const [error, setError] = useState('')
+
+  const handleInputChange = (name, value) => {
+    setFormData((currentData) => ({ ...currentData, [name]: value }))
+  }
 
   function handleDestinationSelect(option) {
     setDestination(option)
-    if (option) console.log(option)
+    handleInputChange('location', option?.value ?? null)
+  }
+
+  const onGenerateTrip = (event) => {
+    event.preventDefault()
+
+    const days = Number(formData.noOfDays)
+    if (!formData.location || !formData.budget || !formData.travelers || !Number.isInteger(days) || days < 1 || days >= 5) {
+      setError('Select a destination, enter 1 to 4 days, and choose a budget and travel group.')
+      return
+    }
+
+    setError('')
+    console.log('Trip details:', {
+      destination: destination?.label ?? formData.location.formatted_address ?? formData.location.description,
+      location: formData.location,
+      days,
+      budget: formData.budget,
+      travelers: formData.travelers,
+    })
   }
 
   return (
@@ -70,7 +100,9 @@ function CreateTrip() {
                 placeholder="For example, 5 days"
                 type="number"
                 min={1}
+                max={4}
                 aria-label="Number of trip days"
+                onChange={(e) => handleInputChange('noOfDays', e.target.value)}
               />
             </div>
 
@@ -83,12 +115,14 @@ function CreateTrip() {
                 </div>
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                {SelectBudgetOptions.map((item) => (
-                  <div key={item.id} className="rounded-2xl border border-border/80 bg-background p-4 transition-colors hover:border-primary/40 hover:bg-primary/[0.02] sm:p-5">
+                {SelectBudgetOptions.map((item, index) => (
+                  <button key={index} type="button" aria-pressed={formData.budget === item.title}
+                    onClick={() => handleInputChange('budget', item.title)}
+                    className={`rounded-2xl border p-4 text-left transition-colors hover:border-primary/40 hover:bg-primary/[0.02] sm:p-5 ${formData.budget === item.title ? 'border-primary bg-primary/5 ring-2 ring-primary/20' : 'border-border/80 bg-background'}`}>
                     <span className="mb-3 flex size-11 items-center justify-center rounded-xl bg-muted text-2xl">{item.icon}</span>
                     <h3 className="font-semibold text-foreground">{item.title}</h3>
                     <p className="mt-1 text-sm leading-5 text-muted-foreground">{item.desc}</p>
-                  </div>
+                  </button>
                 ))}
               </div>
             </div>
@@ -102,20 +136,25 @@ function CreateTrip() {
                 </div>
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {SelectTravelsList.map((item) => (
-                  <div key={item.id} className="flex items-start gap-4 rounded-2xl border border-border/80 bg-background p-4 transition-colors hover:border-primary/40 hover:bg-primary/[0.02] sm:p-5">
+                {SelectTravelsList.map((item, index) => (
+                  <button key={index} type="button" aria-pressed={formData.travelers === item.people}
+                    onClick={() => handleInputChange('travelers', item.people)}
+                    className={`flex items-start gap-4 rounded-2xl border p-4 text-left transition-colors hover:border-primary/40 hover:bg-primary/[0.02] sm:p-5 ${formData.travelers === item.people ? 'border-primary bg-primary/5 ring-2 ring-primary/20' : 'border-border/80 bg-background'}`}>
                     <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-muted text-2xl">{item.icon}</span>
                     <div>
                       <h3 className="font-semibold text-foreground">{item.title}</h3>
                       <p className="mt-1 text-sm leading-5 text-muted-foreground">{item.desc}</p>
                     </div>
-                  </div>
+                  </button>
                 ))}
               </div>
             </div>
 
+            {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
             <div className="flex justify-end border-t border-border/70 pt-6">
-              <Button className="h-12 w-full rounded-xl text-base font-semibold shadow-md shadow-primary/15 sm:w-auto sm:min-w-52">
+              <Button 
+              onClick={onGenerateTrip}
+              className="h-12 w-full rounded-xl text-base font-semibold shadow-md shadow-primary/15 sm:w-auto sm:min-w-52">
                 Generate Trip
               </Button>
             </div>
