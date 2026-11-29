@@ -50,4 +50,4 @@ export const SelectBudgetOptions=[
     }
 ]
 
-export const AI_PROMPT='Generate Travel Plan for location: {location}, for {days} Days for {travelers} with a {budget} budget, Give me a Hotels options list with HotelName, Hotel address, Price, hotel image url, geo coordinates, rating, descriptions and suggest itinerary with placeName, Place Details, Place Image Url, Geo Coordinates, ticket Pricing, rating,Time t travel each of the location for {days} days with each day plan with best time to visit in JSON format'
+export const AI_PROMPT='Generate Travel Plan for location: {location}, for {days} Days for {travelers} with a {budget} budget, Give me a Hotels options list with HotelName, Hotel address, Price, hotel image url, geo coordinates, rating, descriptions and suggest itinerary with placeName, Place Details, Place Image Url, Geo Coordinates, ticket Pricing, rating,Time to travel each of the location for {days} days with each day plan with best time to visit in JSON format'
