@@ -3,7 +3,9 @@ import { CalendarDays, Coins, UsersRound } from 'lucide-react'
 import DestinationAutocomplete from '@/components/custom/DestinationAutocomplete'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { SelectBudgetOptions, SelectTravelsList } from '@/constants/options'
+import { AI_PROMPT, SelectBudgetOptions, SelectTravelsList } from '@/constants/options'
+import { GenerateAITrip } from '@/service/AIModal'
+import { toast } from 'sonner'
 
 function CreateTrip() {
   const [destination, setDestination] = useState(null)
@@ -13,7 +15,6 @@ function CreateTrip() {
     budget: '',
     travelers: '',
   })
-  const [error, setError] = useState('')
 
   const handleInputChange = (name, value) => {
     setFormData((currentData) => ({ ...currentData, [name]: value }))
@@ -24,23 +25,64 @@ function CreateTrip() {
     handleInputChange('location', option?.value ?? null)
   }
 
-  const onGenerateTrip = (event) => {
+  const onGenerateTrip = async (event) => {
     event.preventDefault()
 
     const days = Number(formData.noOfDays)
-    if (!formData.location || !formData.budget || !formData.travelers || !Number.isInteger(days) || days < 1 || days >= 5) {
-      setError('Select a destination, enter 1 to 4 days, and choose a budget and travel group.')
+    if (!formData.location) {
+      const message = 'Please select a destination.'
+      toast.error(message)
+      return
+    }
+    if (!Number.isInteger(days) || days < 1 || days >= 5) {
+      const message = 'Trip length must be between 1 and 4 days.'
+      toast.error(message)
+      return
+    }
+    if (!formData.budget) {
+      const message = 'Please choose a budget.'
+      toast.error(message)
+      return
+    }
+    if (!formData.travelers) {
+      const message = 'Please choose who is traveling.'
+      toast.error(message)
       return
     }
 
-    setError('')
-    console.log('Trip details:', {
-      destination: destination?.label ?? formData.location.formatted_address ?? formData.location.description,
-      location: formData.location,
-      days,
-      budget: formData.budget,
-      travelers: formData.travelers,
-    })
+    // console.log('Trip details:', {
+    //   destination: destination?.label ?? formData.location.formatted_address ?? formData.location.description,
+    //   location: formData.location,
+    //   days,
+    //   budget: formData.budget,
+    //   travelers: formData.travelers,
+    // })
+    const location = destination?.label ?? formData.location.formatted_address ?? formData.location.description
+    const FINAL_PROMPT = AI_PROMPT
+      .replaceAll('{location}', location)
+      .replaceAll('{days}', days)
+      .replaceAll('{travelers}', formData.travelers)
+      .replaceAll('{budget}', formData.budget)
+
+    console.log('FINAL_PROMPT:', FINAL_PROMPT)
+    toast.info('Generating your trip...')
+
+    try {
+      const result = await GenerateAITrip(FINAL_PROMPT)
+      console.log('Generated trip:', result)
+      toast.success('Your trip was generated successfully.')
+    } catch (error) {
+      console.error('Trip generation failed:', error)
+      const isQuotaError = error?.status === 429
+        || error?.code === 429
+        || /429|RESOURCE_EXHAUSTED/.test(error?.message ?? '')
+
+      toast.error(
+        isQuotaError
+          ? 'Gemini quota reached. Check your AI Studio rate limits and billing, then try again later.'
+          : error instanceof Error ? error.message : 'Could not generate your trip.',
+      )
+    }
   }
 
   return (
@@ -150,7 +192,6 @@ function CreateTrip() {
               </div>
             </div>
 
-            {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
             <div className="flex justify-end border-t border-border/70 pt-6">
               <Button 
               onClick={onGenerateTrip}
