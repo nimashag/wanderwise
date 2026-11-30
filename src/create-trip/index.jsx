@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CalendarDays, Coins, UsersRound } from 'lucide-react'
+import { CalendarDays, Coins, LoaderCircle, UsersRound } from 'lucide-react'
 import DestinationAutocomplete from '@/components/custom/DestinationAutocomplete'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -16,6 +16,8 @@ import {
 import { FcGoogle } from "react-icons/fc";
 import { useGoogleLogin } from '@react-oauth/google';
 import axios from 'axios'
+import { doc, setDoc } from "firebase/firestore";
+import { db } from '@/service/firebaseConfig'
 
 function CreateTrip() {
   const [destination, setDestination] = useState(null)
@@ -26,6 +28,8 @@ function CreateTrip() {
     travelers: '',
   })
   const [openDialog, setOpenDialog] = useState(false);
+  const [loading, setLoading] = useState(false)
+  const [isSigningIn, setIsSigningIn] = useState(false)
 
   const handleInputChange = (name, value) => {
     setFormData((currentData) => ({ ...currentData, [name]: value }))
@@ -55,15 +59,19 @@ function CreateTrip() {
     scope: 'openid email profile',
     onSuccess: async (tokenInfo) => {
       console.log('Google login successful:', tokenInfo)
+      setIsSigningIn(true)
       try {
         await getUserProfile(tokenInfo)
         await generateTrip()
       } catch (error) {
         console.error('Could not get Google user profile:', error)
         toast.error('Google sign-in succeeded, but the user profile could not be loaded.')
+      } finally {
+        setIsSigningIn(false)
       }
     },
     onError: (error) => {
+      setIsSigningIn(false)
       console.error('Google login error:', error)
       toast.error('Google sign-in failed. Please try again.')
     },
@@ -108,28 +116,54 @@ function CreateTrip() {
 
     console.log('FINAL_PROMPT:', FINAL_PROMPT)
     toast.info('Generating your trip...')
+    setLoading(true)
 
     try {
       const result = await GenerateAITrip(FINAL_PROMPT)
       console.log('Generated trip:', result)
+      await SaveAiTrip(result)
+      console.log('Trip saved to Firestore.')
       toast.success('Your trip was generated successfully.')
     } catch (error) {
-      console.error('Trip generation failed:', error)
+      console.error('Trip generation or save failed:', error)
       const isQuotaError = error?.status === 429
         || error?.code === 429
         || /429|RESOURCE_EXHAUSTED/.test(error?.message ?? '')
+      const isFirestoreDatabaseMissing = error?.code === 'not-found'
+        || /database.*\(default\).*not found/i.test(error?.message ?? '')
 
       toast.error(
-        isQuotaError
-          ? 'Gemini quota reached. Check your AI Studio rate limits and billing, then try again later.'
-          : error instanceof Error ? error.message : 'Could not generate your trip.',
+        isFirestoreDatabaseMissing
+          ? 'Firestore is not set up yet. Create the (default) database in the Firebase Console, then try again.'
+          : isQuotaError
+            ? 'Gemini quota reached. Check your AI Studio rate limits and billing, then try again later.'
+            : error instanceof Error ? error.message : 'Could not generate or save your trip.',
       )
+    } finally {
+      setLoading(false)
     }
   }
 
   const onGenerateTrip = (event) => {
     event.preventDefault()
     setOpenDialog(true)
+  }
+
+  const SaveAiTrip =async(TripData)=>{
+    // Add a new document in collection "AITrips"
+    const user = JSON.parse(localStorage.getItem('user'))
+    const jsonText = TripData
+      .trim()
+      .replace(/^```(?:json)?\s*/i, '')
+      .replace(/\s*```$/, '')
+    const tripData = JSON.parse(jsonText)
+    const docID=Date.now().toString()
+    await setDoc(doc(db, "AITrips", docID), {
+      userSelection:formData,
+      tripData,
+      userEmail:user.email,
+      id:docID,
+});
   }
 
   return (
@@ -295,9 +329,11 @@ function CreateTrip() {
             <div className="flex justify-end border-t border-border/70 pt-6">
               <Button
                 onClick={onGenerateTrip}
+                disabled={loading}
                 className="h-12 w-full rounded-xl text-base font-semibold shadow-md shadow-primary/15 sm:w-auto sm:min-w-52"
               >
-                Generate Trip
+                {loading && <LoaderCircle className="mr-2 size-4 animate-spin" aria-hidden="true" />}
+                {loading ? 'Generating and saving trip…' : 'Generate Trip'}
               </Button>
             </div>
 
@@ -314,11 +350,12 @@ function CreateTrip() {
                 </DialogHeader>
                 <Button
                   onClick={login}
+                  disabled={isSigningIn}
                   variant="outline"
                   className="h-12 w-full justify-center gap-3 rounded-full border-[#747775] bg-white text-[15px] font-medium text-[#1f1f1f] hover:bg-gray-50 hover:text-[#1f1f1f] dark:bg-white dark:text-[#1f1f1f] dark:hover:bg-gray-100"
                 >
                   <FcGoogle className="size-5" />
-                  Continue with Google
+                  {isSigningIn ? 'Signing in…' : 'Continue with Google'}
                 </Button>
                 <p className="text-center text-xs leading-5 text-muted-foreground">
                   By continuing, you agree to our <a href="/terms" className="font-medium text-foreground underline underline-offset-4">Terms of Service</a> and <a href="/privacy" className="font-medium text-foreground underline underline-offset-4">Privacy Policy</a>.
