@@ -18,8 +18,10 @@ import { useGoogleLogin } from '@react-oauth/google';
 import axios from 'axios'
 import { doc, setDoc } from "firebase/firestore";
 import { db } from '@/service/firebaseConfig'
+import { useNavigate } from 'react-router-dom'
 
 function CreateTrip() {
+  const navigate = useNavigate()
   const [destination, setDestination] = useState(null)
   const [formData, setFormData] = useState({
     location: null,
@@ -121,9 +123,10 @@ function CreateTrip() {
     try {
       const result = await GenerateAITrip(FINAL_PROMPT)
       console.log('Generated trip:', result)
-      await SaveAiTrip(result)
+      const docID = await SaveAiTrip(result)
       console.log('Trip saved to Firestore.')
       toast.success('Your trip was generated successfully.')
+      navigate(`/view-trip/${docID}`)
     } catch (error) {
       console.error('Trip generation or save failed:', error)
       const isQuotaError = error?.status === 429
@@ -164,6 +167,7 @@ function CreateTrip() {
       userEmail:user.email,
       id:docID,
 });
+    return docID
   }
 
   return (

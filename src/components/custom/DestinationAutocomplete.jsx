@@ -1,54 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { MapPin } from 'lucide-react'
 import { Input } from '@/components/ui/input'
-
-let placesLibraryPromise
-
-function loadPlacesLibrary(apiKey) {
-  if (!placesLibraryPromise) {
-    placesLibraryPromise = new Promise((resolve, reject) => {
-      if (window.google?.maps?.importLibrary) {
-        window.google.maps.importLibrary('places').then(resolve, reject)
-        return
-      }
-
-      if (window.google?.maps) {
-        reject(new Error('Google Maps was already loaded without the Places library. Refresh the page and try again.'))
-        return
-      }
-
-      const script = document.createElement('script')
-      const callbackName = '__wanderwiseGoogleMapsReady'
-      const params = new URLSearchParams({
-        key: apiKey,
-        v: 'weekly',
-        loading: 'async',
-        callback: callbackName,
-      })
-      script.src = `https://maps.googleapis.com/maps/api/js?${params}`
-      script.async = true
-      script.defer = true
-      window[callbackName] = () => {
-        delete window[callbackName]
-        if (typeof window.google?.maps?.importLibrary !== 'function') {
-          reject(new Error('Google Maps loaded without its library loader. Check the Maps JavaScript API configuration.'))
-          return
-        }
-        window.google.maps.importLibrary('places').then(resolve, reject)
-      }
-      script.onerror = () => {
-        delete window[callbackName]
-        reject(new Error('Google Maps could not be loaded. Check your API key and Maps Platform settings.'))
-      }
-      document.head.appendChild(script)
-    }).catch((error) => {
-      placesLibraryPromise = undefined
-      throw error
-    })
-  }
-
-  return placesLibraryPromise
-}
+import { loadGoogleMapsLibrary } from '@/lib/googleMaps'
 
 function DestinationAutocomplete({ apiKey, onSelect }) {
   const [input, setInput] = useState('')
@@ -59,7 +12,7 @@ function DestinationAutocomplete({ apiKey, onSelect }) {
 
   useEffect(() => {
     let active = true
-    loadPlacesLibrary(apiKey)
+    loadGoogleMapsLibrary(apiKey, 'places')
       .then((library) => {
         if (active) setPlaces(library)
       })
