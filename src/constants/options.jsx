@@ -2,7 +2,7 @@ export const SelectTravelsList=[
     {
         id:1,
         title:'Just Me',
-        desc: 'A sole traveles in exploration',
+        desc: 'A sole traveler in exploration',
         icon: '👤',
         people: '1'
     },

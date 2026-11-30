@@ -239,13 +239,13 @@ function CreateTrip() {
                     How long is your trip?
                   </h2>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    Enter the number of days you’ll be away.
+                    Enter the number of days you’ll be away (1–4 days).
                   </p>
                 </div>
               </div>
               <Input
                 className="h-14 rounded-xl bg-background px-4 text-base shadow-sm placeholder:text-muted-foreground focus-visible:border-blue-600 focus-visible:ring-4 focus-visible:ring-blue-600/15"
-                placeholder="For example, 5 days"
+                placeholder="For example, 3 days"
                 type="number"
                 min={1}
                 max={4}
