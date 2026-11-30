@@ -1,27 +1,62 @@
 import { useEffect, useState } from 'react'
-import { loadGoogleMapsLibrary } from '@/lib/googleMaps'
 
 const API_KEY = import.meta.env.VITE_GOOGLE_PLACE_API_KEY
+
+// Desired photo dimensions for the Places Photo API.
+const PHOTO_MAX_WIDTH = 800
+const PHOTO_MAX_HEIGHT = 600
 
 // Cache resolved image URLs by query so the same place isn't fetched twice.
 const photoCache = new Map()
 
 // --- Source 1: Google Places Photos (requires a billed key) ------------------
-// Real photos of the actual place/hotel. The Maps Demo Key cannot serve photos,
-// so this returns null with a demo key and we fall through to the sources below.
-// Once a billing-enabled key is in place, this starts working with no code change.
+// Real photos of the actual place/hotel using the Places API (New).
+//
+// Flow:
+//   1. Text Search the place name -> the first result exposes a `photos` array.
+//   2. Each photo carries a `name` (the photo reference, e.g.
+//      "places/ABC/photos/XYZ"), which is the modern equivalent of the classic
+//      `photo_reference`.
+//   3. Build the Places Photo media URL from that reference and return it so the
+//      <img> tag can render the real photo.
+//
+// The Places API (New) supports browser CORS, so this works directly from the
+// frontend once a billing-enabled key with the "Places API (New)" is in place.
 async function fromGooglePlaces(query) {
   if (!API_KEY) return null
 
-  const { Place } = await loadGoogleMapsLibrary(API_KEY, 'places')
-  const { places } = await Place.searchByText({
-    textQuery: query,
-    fields: ['photos'],
-    maxResultCount: 1,
+  const searchRes = await fetch('https://places.googleapis.com/v1/places:searchText', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Goog-Api-Key': API_KEY,
+      // Only ask for the photo reference to keep the response small.
+      'X-Goog-FieldMask': 'places.photos.name',
+    },
+    body: JSON.stringify({ textQuery: query, maxResultCount: 1 }),
   })
 
-  const photo = places?.[0]?.photos?.[0]
-  return photo ? photo.getURI({ maxWidth: 800, maxHeight: 600 }) : null
+  if (!searchRes.ok) return null
+
+  const searchData = await searchRes.json()
+  // `photoName` is the photo reference, e.g. "places/ABC123/photos/XYZ789".
+  const photoName = searchData?.places?.[0]?.photos?.[0]?.name
+  if (!photoName) return null
+
+  // Build the Places Photo media URL. `skipHttpRedirect=true` makes the API
+  // return JSON containing the final image URI instead of a 302 redirect, which
+  // is friendlier for fetch() from the browser.
+  const photoParams = new URLSearchParams({
+    maxWidthPx: String(PHOTO_MAX_WIDTH),
+    maxHeightPx: String(PHOTO_MAX_HEIGHT),
+    skipHttpRedirect: 'true',
+    key: API_KEY,
+  })
+  const photoRes = await fetch(`https://places.googleapis.com/v1/${photoName}/media?${photoParams}`)
+  if (!photoRes.ok) return null
+
+  const photoData = await photoRes.json()
+  return photoData?.photoUri ?? null
 }
 
 // --- Source 2: Wikipedia -----------------------------------------------------
