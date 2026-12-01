@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { collection, getDocs, query, where } from 'firebase/firestore'
+import { collection, deleteDoc, doc, getDocs, query, where } from 'firebase/firestore'
 import { Compass, LoaderCircle, Luggage, MapPinOff } from 'lucide-react'
 import { toast } from 'sonner'
 import { db } from '@/service/firebaseConfig'
@@ -52,6 +52,22 @@ function MyTrips() {
       active = false
     }
   }, [user])
+
+  const handleDelete = useCallback(async (tripId) => {
+    try {
+      await deleteDoc(doc(db, 'AITrips', tripId))
+      setTrips((current) => {
+        const next = current.filter((trip) => trip.id !== tripId)
+        if (next.length === 0) setStatus('empty')
+        return next
+      })
+      toast.success('Trip deleted')
+    } catch (error) {
+      console.error('Failed to delete trip:', error)
+      toast.error('Could not delete this trip. Please try again.')
+      throw error
+    }
+  }, [])
 
   if (status === 'loading') {
     return (
@@ -117,7 +133,7 @@ function MyTrips() {
 
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {trips.map((trip) => (
-            <MyTripCard key={trip.id} trip={trip} />
+            <MyTripCard key={trip.id} trip={trip} onDelete={handleDelete} />
           ))}
         </div>
       </div>

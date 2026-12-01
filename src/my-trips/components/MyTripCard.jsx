@@ -1,9 +1,19 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CalendarDays, Coins, UsersRound } from 'lucide-react'
+import { CalendarDays, Coins, LoaderCircle, Trash2, UsersRound } from 'lucide-react'
 import PlaceImage from '@/components/custom/PlaceImage'
 import { countryCodeFromDestination, flagUrlFromCode } from '@/lib/countries'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Button } from '@/components/ui/button'
 
-function MyTripCard({ trip }) {
+function MyTripCard({ trip, onDelete }) {
   const selection = trip?.userSelection ?? {}
   const destination =
     selection.location?.formatted_address ??
@@ -21,10 +31,31 @@ function MyTripCard({ trip }) {
     ? `${selection.noOfDays} Day${Number(selection.noOfDays) > 1 ? 's' : ''}`
     : null
 
+  const [confirmOpen, setConfirmOpen] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+
+  // The whole card is a link, so keep the delete click from navigating.
+  const openConfirm = (event) => {
+    event.preventDefault()
+    event.stopPropagation()
+    setConfirmOpen(true)
+  }
+
+  const handleDelete = async () => {
+    setDeleting(true)
+    try {
+      await onDelete(trip.id)
+      // On success the card unmounts; no need to reset state.
+    } catch {
+      setDeleting(false)
+      setConfirmOpen(false)
+    }
+  }
+
   return (
     <Link
       to={`/view-trip/${trip.id}`}
-      className="group flex flex-col overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg"
+      className="group relative flex flex-col overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg"
     >
       <div className="relative h-44 w-full overflow-hidden bg-muted">
         {flagUrl ? (
@@ -38,6 +69,15 @@ function MyTripCard({ trip }) {
           /* No flag match — fall back to a scenic destination photo */
           <PlaceImage query={photoQuery} alt={destination} fallbackEmoji="🌍" />
         )}
+
+        <button
+          type="button"
+          onClick={openConfirm}
+          aria-label={`Delete trip to ${destination}`}
+          className="absolute right-2.5 top-2.5 flex size-9 items-center justify-center rounded-full bg-black/50 text-white opacity-0 backdrop-blur-sm transition hover:bg-red-600/90 focus-visible:opacity-100 group-hover:opacity-100"
+        >
+          <Trash2 className="size-4" />
+        </button>
       </div>
 
       <div className="flex flex-1 flex-col gap-3 p-4">
@@ -66,6 +106,33 @@ function MyTripCard({ trip }) {
           )}
         </div>
       </div>
+
+      {/* Delete confirmation. Stop propagation so clicks inside don't navigate. */}
+      <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+        <DialogContent
+          onClick={(event) => {
+            event.preventDefault()
+            event.stopPropagation()
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle>Delete this trip?</DialogTitle>
+            <DialogDescription>
+              Your trip to <span className="font-medium text-foreground">{destination}</span> will be permanently
+              removed. This can't be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" disabled={deleting} onClick={() => setConfirmOpen(false)}>
+              Cancel
+            </Button>
+            <Button variant="destructive" disabled={deleting} onClick={handleDelete}>
+              {deleting && <LoaderCircle className="mr-2 size-4 animate-spin" />}
+              {deleting ? 'Deleting…' : 'Delete'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Link>
   )
 }
