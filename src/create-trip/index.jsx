@@ -11,6 +11,29 @@ import { db } from '@/service/firebaseConfig'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '@/context/auth-context'
 
+// Extract the trip JSON from the model's response. Gemini sometimes wraps the
+// JSON in ```json fences and/or adds a sentence of prose before/after it, which
+// breaks a naive JSON.parse. We strip code fences, then slice from the first
+// "{" to the last "}" so stray prose is ignored.
+function parseTripJson(rawText) {
+  if (typeof rawText !== 'string' || !rawText.trim()) {
+    throw new Error('The AI returned an empty response. Please try again.')
+  }
+
+  const withoutFences = rawText
+    .replace(/```(?:json)?/gi, '')
+    .trim()
+
+  const start = withoutFences.indexOf('{')
+  const end = withoutFences.lastIndexOf('}')
+
+  if (start === -1 || end === -1 || end <= start) {
+    throw new Error('The AI response was not valid trip data. Please try again.')
+  }
+
+  return JSON.parse(withoutFences.slice(start, end + 1))
+}
+
 function CreateTrip() {
   const navigate = useNavigate()
   const { user, isSignedIn, requestSignIn } = useAuth()
@@ -116,11 +139,7 @@ function CreateTrip() {
 
   const SaveAiTrip =async(TripData)=>{
     // Add a new document in collection "AITrips"
-    const jsonText = TripData
-      .trim()
-      .replace(/^```(?:json)?\s*/i, '')
-      .replace(/\s*```$/, '')
-    const tripData = JSON.parse(jsonText)
+    const tripData = parseTripJson(TripData)
     const docID=Date.now().toString()
     await setDoc(doc(db, "AITrips", docID), {
       userSelection:formData,
