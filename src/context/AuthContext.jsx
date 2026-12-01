@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import axios from 'axios'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { useGoogleLogin } from '@react-oauth/google'
+import { onAuthStateChanged, signInWithPopup, signOut as firebaseSignOut } from 'firebase/auth'
+import { auth, googleProvider } from '@/service/firebaseConfig'
 import { AuthContext } from './auth-context'
 
+// Mirror the signed-in user into localStorage so isSignedIn is correct on the
+// very first paint (before Firebase re-hydrates its own session).
 const STORAGE_KEY = 'user'
 
 function readStoredUser() {
@@ -14,65 +16,78 @@ function readStoredUser() {
   }
 }
 
+// Normalize a Firebase user into the simple shape the app uses everywhere.
+function toAppUser(firebaseUser) {
+  if (!firebaseUser) return null
+  return {
+    uid: firebaseUser.uid,
+    name: firebaseUser.displayName,
+    email: firebaseUser.email,
+    picture: firebaseUser.photoURL,
+  }
+}
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(readStoredUser)
   const [dialogOpen, setDialogOpen] = useState(false)
   const [isSigningIn, setIsSigningIn] = useState(false)
-  // Optional callback to run right after a successful sign-in (e.g. generate a
-  // trip once the user authenticates from the CreateTrip flow).
-  const [onSignedIn, setOnSignedIn] = useState(null)
+  // Callback to run once right after a successful sign-in (e.g. generate a trip
+  // after the user authenticates from the CreateTrip flow).
+  const pendingAction = useRef(null)
 
-  // Keep other tabs in sync when the user signs in/out.
+  // Track the Firebase session. Firebase persists it across reloads itself, so
+  // this fires on load and on every sign-in / sign-out.
   useEffect(() => {
-    function sync(event) {
-      if (event.key === STORAGE_KEY) setUser(readStoredUser())
-    }
-    window.addEventListener('storage', sync)
-    return () => window.removeEventListener('storage', sync)
+    const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
+      const appUser = toAppUser(firebaseUser)
+      setUser(appUser)
+      if (appUser) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appUser))
+      } else {
+        localStorage.removeItem(STORAGE_KEY)
+      }
+    })
+    return unsubscribe
   }, [])
 
-  const login = useGoogleLogin({
-    flow: 'implicit',
-    scope: 'openid email profile',
-    onSuccess: async (tokenInfo) => {
-      setIsSigningIn(true)
-      try {
-        const { data } = await axios.get('https://www.googleapis.com/oauth2/v3/userinfo', {
-          headers: { Authorization: `Bearer ${tokenInfo.access_token}` },
-        })
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
-        setUser(data)
-        setDialogOpen(false)
-        toast.success(`Signed in as ${data.email}`)
+  const login = useCallback(async () => {
+    setIsSigningIn(true)
+    try {
+      const { user: firebaseUser } = await signInWithPopup(auth, googleProvider)
+      const appUser = toAppUser(firebaseUser)
+      setDialogOpen(false)
+      toast.success(`Signed in as ${appUser.email}`)
 
-        if (typeof onSignedIn === 'function') {
-          await onSignedIn(data)
-          setOnSignedIn(null)
-        }
-      } catch (error) {
-        console.error('Could not load Google user profile:', error)
-        toast.error('Google sign-in succeeded, but your profile could not be loaded.')
-      } finally {
-        setIsSigningIn(false)
+      if (typeof pendingAction.current === 'function') {
+        const action = pendingAction.current
+        pendingAction.current = null
+        await action(appUser)
       }
-    },
-    onError: (error) => {
+    } catch (error) {
+      // Popup closed / cancelled is not an error worth alarming the user about.
+      if (error?.code !== 'auth/popup-closed-by-user' && error?.code !== 'auth/cancelled-popup-request') {
+        console.error('Google sign-in failed:', error)
+        toast.error('Google sign-in failed. Please try again.')
+      }
+    } finally {
       setIsSigningIn(false)
-      console.error('Google login error:', error)
-      toast.error('Google sign-in failed. Please try again.')
-    },
-  })
+    }
+  }, [])
 
   // Open the sign-in dialog. Optionally pass a callback to run after sign-in.
   const requestSignIn = useCallback((callback) => {
-    setOnSignedIn(() => (typeof callback === 'function' ? callback : null))
+    pendingAction.current = typeof callback === 'function' ? callback : null
     setDialogOpen(true)
   }, [])
 
-  const signOut = useCallback(() => {
-    localStorage.removeItem(STORAGE_KEY)
-    setUser(null)
-    toast.success('Signed out')
+  const signOut = useCallback(async () => {
+    try {
+      await firebaseSignOut(auth)
+      toast.success('Signed out')
+    } catch (error) {
+      console.error('Sign-out failed:', error)
+      toast.error('Could not sign out. Please try again.')
+    }
   }, [])
 
   const value = useMemo(

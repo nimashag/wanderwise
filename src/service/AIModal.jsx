@@ -1,70 +1,28 @@
-// To run this code you need to install the following dependencies:
-// npm install @google/genai mime
-// npm install -D @types/node
+// Gemini trip generator. Sends the prompt plus a one-shot example (so the model
+// reliably returns the JSON shape the app expects) and streams back the text.
+import { GoogleGenAI, ThinkingLevel } from '@google/genai'
 
-import {
-  GoogleGenAI,
-  ThinkingLevel,
-} from '@google/genai';
+const SYSTEM_INSTRUCTION = `Generate Travel Plan for Location: Las Vegas, for 3 Days for Couple with a Cheap budget, Give me a Hotels options list with HotelName, Hotel address, Price, hotel image url, geo coordinates, rating, descriptions and suggest itinerary with placeName, Place Details, Place Image Url, Geo Coordinates, ticket Pricing, rating,Time t travel each of the location for 3 days with each day plan with best time to visit in JSON format`
 
-async function main(prompt) {
-  const ai = new GoogleGenAI({
-    apiKey: import.meta.env.VITE_GOOGLE_GEMINI_AI_API_KEY,
-  });
-  const tools = [
-    { codeExecution: {} },
-  ];
-  const config = {
-    thinkingConfig: {
-      thinkingLevel: ThinkingLevel.MINIMAL,
-    },
-    tools,
-    systemInstruction: [
-        {
-          text: `Generate Travel Plan for Location: Las Vegas, for 3 Days for Couple with a Cheap budget, Give me a Hotels options list with HotelName, Hotel address, Price, hotel image url, geo coordinates, rating, descriptions and suggest itinerary with placeName, Place Details, Place Image Url, Geo Coordinates, ticket Pricing, rating,Time t travel each of the location for 3 days with each day plan with best time to visit in JSON format
-`,
-        }
-    ],
-  };
-  const model = 'gemini-3.1-flash-lite';
-  const contents = [
-    {
-      role: 'user',
-      parts: [
-        {
-          text: `Generate Travel Plan for Location: Las Vegas, for 3 Days for Couple with a Cheap budget, Give me a Hotels options list with HotelName, Hotel address, Price, hotel image url, geo coordinates, rating, descriptions and suggest itinerary with placeName, Place Details, Place Image Url, Geo Coordinates, ticket Pricing, rating,Time to travel each of the location for 3 days with each day plan with best time to visit in JSON format
-`,
-        },
-      ],
-    },
-    {
-      role: 'model',
-      parts: [
-        {
-          text: `\`\`\`json
+// One-shot example response that anchors the model to the expected JSON schema.
+const EXAMPLE_RESPONSE = `\`\`\`json
 {
   "hotel_options": [
     {
       "hotel_name": "Luxor Hotel and Casino",
       "address": "3900 S Las Vegas Blvd, Las Vegas, NV 89109",
-      "price": "Starting from \$140/night",
+      "price": "Starting from $140/night",
       "hotel_image_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e0/Luxor_Las_Vegas_2022.jpg/800px-Luxor_Las_Vegas_2022.jpg",
-      "geo_coordinates": {
-        "lat": 36.0955,
-        "lng": -115.1761
-      },
+      "geo_coordinates": { "lat": 36.0955, "lng": -115.1761 },
       "rating": "7.8/10",
       "description": "An iconic pyramid-shaped hotel on the Strip offering affordable, recently renovated rooms and proximity to major attractions."
     },
     {
       "hotel_name": "Treasure Island - TI Hotel & Casino",
       "address": "3300 S Las Vegas Blvd, Las Vegas, NV 89109",
-      "price": "Starting from \$190/night",
+      "price": "Starting from $190/night",
       "hotel_image_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d4/Treasure_Island_Las_Vegas_2019.jpg/800px-Treasure_Island_Las_Vegas_2019.jpg",
-      "geo_coordinates": {
-        "lat": 36.1246,
-        "lng": -115.1718
-      },
+      "geo_coordinates": { "lat": 36.1246, "lng": -115.1718 },
       "rating": "7.5/10",
       "description": "Known as one of the best value stays on the Strip, featuring modern rooms and a central location perfect for sightseeing."
     }
@@ -113,7 +71,7 @@ async function main(prompt) {
           "place_details": "The world's largest observation wheel offering 360-degree views of the Strip.",
           "place_image_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8c/High_Roller_Las_Vegas.jpg/800px-High_Roller_Las_Vegas.jpg",
           "geo_coordinates": { "lat": 36.1171, "lng": -115.1691 },
-          "ticket_pricing": "\$25-\$40 (varies by time)",
+          "ticket_pricing": "$25-$40 (varies by time)",
           "rating": "4.6/5",
           "time_to_travel": "1 hour",
           "best_time_to_visit": "Sunset"
@@ -138,7 +96,7 @@ async function main(prompt) {
           "place_details": "A graveyard of iconic, retired Las Vegas neon signs.",
           "place_image_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4e/Neon_Museum_Las_Vegas.jpg/800px-Neon_Museum_Las_Vegas.jpg",
           "geo_coordinates": { "lat": 36.1755, "lng": -115.1367 },
-          "ticket_pricing": "\$20-\$30",
+          "ticket_pricing": "$20-$30",
           "rating": "4.7/5",
           "time_to_travel": "1.5 hours",
           "best_time_to_visit": "Afternoon or just after dark"
@@ -147,46 +105,35 @@ async function main(prompt) {
     }
   }
 }
-\`\`\``,
-        },
-      ],
-    },
-    {
-      role: 'user',
-      parts: [
-        {
-          text: prompt,
-        },
-      ],
-    },
-  ];
+\`\`\``
 
-  const response = await ai.models.generateContentStream({
-    model,
-    config,
-    contents,
-  });
-  let fileIndex = 0;
-  let generatedText = '';
-  for await (const chunk of response) {
-    if (!chunk.candidates || !chunk.candidates[0].content || !chunk.candidates[0].content.parts) {
-      continue;
-    }
-    if (chunk.candidates[0].content.parts[0].text) {
-      const text = chunk.candidates[0].content.parts[0].text;
-      generatedText += text;
-      console.log(text);
-    }
-    if (chunk.candidates[0].content.parts[0].executableCode) {
-      console.log(chunk.candidates[0].content.parts[0].executableCode);
-    }
-    if (chunk.candidates[0].content.parts[0].codeExecutionResult) {
-      console.log(chunk.candidates[0].content.parts[0].codeExecutionResult);
-    }
+async function main(prompt) {
+  const ai = new GoogleGenAI({
+    apiKey: import.meta.env.VITE_GOOGLE_GEMINI_AI_API_KEY,
+  })
+
+  const config = {
+    thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
+    systemInstruction: [{ text: SYSTEM_INSTRUCTION }],
   }
-  return generatedText;
+
+  const model = 'gemini-3.1-flash-lite'
+
+  const contents = [
+    { role: 'user', parts: [{ text: SYSTEM_INSTRUCTION }] },
+    { role: 'model', parts: [{ text: EXAMPLE_RESPONSE }] },
+    { role: 'user', parts: [{ text: prompt }] },
+  ]
+
+  const response = await ai.models.generateContentStream({ model, config, contents })
+
+  let generatedText = ''
+  for await (const chunk of response) {
+    const text = chunk.candidates?.[0]?.content?.parts?.[0]?.text
+    if (text) generatedText += text
+  }
+
+  return generatedText
 }
 
-export { main as GenerateAITrip };
-
-
+export { main as GenerateAITrip }

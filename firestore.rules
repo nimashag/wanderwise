@@ -1,0 +1,26 @@
+rules_version = '2';
+
+// WanderWise Firestore security rules.
+// Trips live in the AITrips collection and belong to one user, identified by
+// the userEmail field. Only the signed-in owner may read or change their trips.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /AITrips/{tripId} {
+      // Must be signed in and the trip's userEmail must match your verified email.
+      function isOwner() {
+        return request.auth != null
+               && request.auth.token.email == resource.data.userEmail;
+      }
+
+      // Reading / changing / deleting an existing trip requires ownership.
+      allow read, update, delete: if isOwner();
+
+      // Creating a trip: you must be signed in and stamp it with your own email.
+      allow create: if request.auth != null
+                    && request.resource.data.userEmail == request.auth.token.email;
+    }
+
+    // Everything else is denied by default.
+  }
+}
