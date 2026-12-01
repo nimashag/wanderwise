@@ -6,22 +6,14 @@ import { Input } from '@/components/ui/input'
 import { AI_PROMPT, SelectBudgetOptions, SelectTravelsList } from '@/constants/options'
 import { GenerateAITrip } from '@/service/AIModal'
 import { toast } from 'sonner'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
-import { FcGoogle } from "react-icons/fc";
-import { useGoogleLogin } from '@react-oauth/google';
-import axios from 'axios'
 import { doc, setDoc } from "firebase/firestore";
 import { db } from '@/service/firebaseConfig'
 import { useNavigate } from 'react-router-dom'
+import { useAuth } from '@/context/auth-context'
 
 function CreateTrip() {
   const navigate = useNavigate()
+  const { user, isSignedIn, requestSignIn } = useAuth()
   const [destination, setDestination] = useState(null)
   const [formData, setFormData] = useState({
     location: null,
@@ -29,9 +21,7 @@ function CreateTrip() {
     budget: '',
     travelers: '',
   })
-  const [openDialog, setOpenDialog] = useState(false);
   const [loading, setLoading] = useState(false)
-  const [isSigningIn, setIsSigningIn] = useState(false)
 
   const handleInputChange = (name, value) => {
     setFormData((currentData) => ({ ...currentData, [name]: value }))
@@ -42,65 +32,31 @@ function CreateTrip() {
     handleInputChange('location', option?.value ?? null)
   }
 
-  async function getUserProfile(tokenInfo) {
-    const response = await axios.get('https://www.googleapis.com/oauth2/v3/userinfo', {
-      headers: {
-        Authorization: `Bearer ${tokenInfo.access_token}`,
-      },
-    })
-
-    console.log('User profile:', response.data)
-    localStorage.setItem('user', JSON.stringify(response.data))
-    setOpenDialog(false)
-    toast.success(`Signed in as ${response.data.email}`)
-    return response.data
-  }
-
-  const login = useGoogleLogin({
-    flow: 'implicit',
-    scope: 'openid email profile',
-    onSuccess: async (tokenInfo) => {
-      console.log('Google login successful:', tokenInfo)
-      setIsSigningIn(true)
-      try {
-        await getUserProfile(tokenInfo)
-        await generateTrip()
-      } catch (error) {
-        console.error('Could not get Google user profile:', error)
-        toast.error('Google sign-in succeeded, but the user profile could not be loaded.')
-      } finally {
-        setIsSigningIn(false)
-      }
-    },
-    onError: (error) => {
-      setIsSigningIn(false)
-      console.error('Google login error:', error)
-      toast.error('Google sign-in failed. Please try again.')
-    },
-  })
-  
-  async function generateTrip() {
+  function validateForm() {
     const days = Number(formData.noOfDays)
     if (!formData.location) {
-      const message = 'Please select a destination.'
-      toast.error(message)
-      return
+      toast.error('Please select a destination.')
+      return false
     }
     if (!Number.isInteger(days) || days < 1 || days >= 5) {
-      const message = 'Trip length must be between 1 and 4 days.'
-      toast.error(message)
-      return
+      toast.error('Trip length must be between 1 and 4 days.')
+      return false
     }
     if (!formData.budget) {
-      const message = 'Please choose a budget.'
-      toast.error(message)
-      return
+      toast.error('Please choose a budget.')
+      return false
     }
     if (!formData.travelers) {
-      const message = 'Please choose who is traveling.'
-      toast.error(message)
-      return
+      toast.error('Please choose who is traveling.')
+      return false
     }
+    return true
+  }
+
+  async function generateTrip() {
+    if (!validateForm()) return
+
+    const days = Number(formData.noOfDays)
 
     // console.log('Trip details:', {
     //   destination: destination?.label ?? formData.location.formatted_address ?? formData.location.description,
@@ -149,12 +105,17 @@ function CreateTrip() {
 
   const onGenerateTrip = (event) => {
     event.preventDefault()
-    setOpenDialog(true)
+    if (!validateForm()) return
+    // Require sign-in before generating; resume generation once authenticated.
+    if (!isSignedIn) {
+      requestSignIn(generateTrip)
+      return
+    }
+    generateTrip()
   }
 
   const SaveAiTrip =async(TripData)=>{
     // Add a new document in collection "AITrips"
-    const user = JSON.parse(localStorage.getItem('user'))
     const jsonText = TripData
       .trim()
       .replace(/^```(?:json)?\s*/i, '')
@@ -340,33 +301,6 @@ function CreateTrip() {
                 {loading ? 'Generating and saving trip…' : 'Generate Trip'}
               </Button>
             </div>
-
-            <Dialog open={openDialog} onOpenChange={setOpenDialog}>
-              <DialogContent className="gap-6 rounded-3xl border border-border bg-background p-8 shadow-2xl sm:max-w-[448px]">
-                <DialogHeader className="items-center gap-3 text-center">
-                  <img src="/logo.png" alt="WanderWise" className="mb-1 h-14 w-14 rounded-2xl object-cover" />
-                  <DialogTitle className="text-2xl font-normal tracking-tight">
-                    Sign in
-                  </DialogTitle>
-                  <DialogDescription className="text-[15px] leading-6">
-                    Continue to <span className="font-medium text-foreground">WanderWise</span> to generate your trip.
-                  </DialogDescription>
-                </DialogHeader>
-                <Button
-                  onClick={login}
-                  disabled={isSigningIn}
-                  variant="outline"
-                  className="h-12 w-full justify-center gap-3 rounded-full border-[#747775] bg-white text-[15px] font-medium text-[#1f1f1f] hover:bg-gray-50 hover:text-[#1f1f1f] dark:bg-white dark:text-[#1f1f1f] dark:hover:bg-gray-100"
-                >
-                  <FcGoogle className="size-5" />
-                  {isSigningIn ? 'Signing in…' : 'Continue with Google'}
-                </Button>
-                <p className="text-center text-xs leading-5 text-muted-foreground">
-                  By continuing, you agree to our <a href="/terms" className="font-medium text-foreground underline underline-offset-4">Terms of Service</a> and <a href="/privacy" className="font-medium text-foreground underline underline-offset-4">Privacy Policy</a>.
-                </p>
-              </DialogContent>
-            </Dialog>
-
           </div>
         </section>
       </div>

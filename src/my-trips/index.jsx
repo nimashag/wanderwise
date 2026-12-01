@@ -5,17 +5,11 @@ import { Compass, LoaderCircle, Luggage, MapPinOff } from 'lucide-react'
 import { toast } from 'sonner'
 import { db } from '@/service/firebaseConfig'
 import { Button } from '@/components/ui/button'
+import { useAuth } from '@/context/auth-context'
 import MyTripCard from './components/MyTripCard'
 
-function getStoredUser() {
-  try {
-    return JSON.parse(localStorage.getItem('user'))
-  } catch {
-    return null
-  }
-}
-
 function MyTrips() {
+  const { user, requestSignIn } = useAuth()
   const [trips, setTrips] = useState([])
   // 'loading' | 'ready' | 'empty' | 'signedout' | 'error'
   const [status, setStatus] = useState('loading')
@@ -24,7 +18,6 @@ function MyTrips() {
     let active = true
 
     async function fetchTrips() {
-      const user = getStoredUser()
       if (!user?.email) {
         setStatus('signedout')
         return
@@ -58,7 +51,7 @@ function MyTrips() {
     return () => {
       active = false
     }
-  }, [])
+  }, [user])
 
   if (status === 'loading') {
     return (
@@ -73,7 +66,7 @@ function MyTrips() {
     const copy = {
       signedout: {
         title: 'Sign in to see your trips',
-        body: 'Your saved trips are tied to your Google account. Plan a trip to sign in and start building your collection.',
+        body: 'Your saved trips are tied to your Google account. Sign in to view and build your collection.',
       },
       empty: {
         title: 'No trips yet',
@@ -94,12 +87,18 @@ function MyTrips() {
           <h1 className="text-2xl font-bold tracking-tight text-foreground">{copy.title}</h1>
           <p className="max-w-md text-sm text-muted-foreground">{copy.body}</p>
         </div>
-        <Link to="/create-trip">
-          <Button className="rounded-full px-6">
-            <Compass className="mr-2 size-4" />
-            Plan a new trip
+        {status === 'signedout' ? (
+          <Button className="rounded-full px-6" onClick={() => requestSignIn()}>
+            Sign in
           </Button>
-        </Link>
+        ) : (
+          <Link to="/create-trip">
+            <Button className="rounded-full px-6">
+              <Compass className="mr-2 size-4" />
+              Plan a new trip
+            </Button>
+          </Link>
+        )}
       </div>
     )
   }
