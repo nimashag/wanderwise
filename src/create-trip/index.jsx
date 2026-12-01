@@ -107,19 +107,24 @@ function CreateTrip() {
       toast.success('Your trip was generated successfully.')
       navigate(`/view-trip/${docID}`)
     } catch (error) {
-      console.error('Trip generation or save failed:', error)
+      // Log the Firestore error code explicitly — it's the quickest way to tell
+      // apart permission-denied vs missing-db vs quota in a deployed build.
+      console.error('Trip generation or save failed:', { code: error?.code, message: error?.message, error })
       const isQuotaError = error?.status === 429
         || error?.code === 429
         || /429|RESOURCE_EXHAUSTED/.test(error?.message ?? '')
       const isFirestoreDatabaseMissing = error?.code === 'not-found'
         || /database.*\(default\).*not found/i.test(error?.message ?? '')
+      const isPermissionDenied = error?.code === 'permission-denied'
 
       toast.error(
         isFirestoreDatabaseMissing
           ? 'Firestore is not set up yet. Create the (default) database in the Firebase Console, then try again.'
-          : isQuotaError
-            ? 'Gemini quota reached. Check your AI Studio rate limits and billing, then try again later.'
-            : error instanceof Error ? error.message : 'Could not generate or save your trip.',
+          : isPermissionDenied
+            ? 'Saving was blocked by Firestore security rules. Make sure you are signed in and the rules are published.'
+            : isQuotaError
+              ? 'Gemini quota reached. Check your AI Studio rate limits and billing, then try again later.'
+              : error instanceof Error ? error.message : 'Could not generate or save your trip.',
       )
     } finally {
       setLoading(false)
