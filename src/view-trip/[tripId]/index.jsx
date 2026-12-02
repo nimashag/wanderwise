@@ -14,9 +14,14 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { useAuth } from '@/context/auth-context'
+import Reveal from '@/components/custom/Reveal'
 import InfoSection from '../components/InfoSection'
 import Hotels from '../components/Hotels'
 import Itinerary from '../components/Itinerary'
+
+// Cinematic background image for the trip view, matching the luxury theme.
+const BG_IMAGE =
+  'https://images.unsplash.com/photo-1484950763426-56b5bf172dbb?q=80&w=2400&auto=format&fit=crop'
 
 function ViewTrip() {
   const { user, isSignedIn, requestSignIn } = useAuth()
@@ -89,79 +94,83 @@ function ViewTrip() {
 
   if (status === 'loading') {
     return (
-      <div className="flex min-h-[calc(100vh-5rem)] flex-col items-center justify-center gap-4 text-muted-foreground">
-        <LoaderCircle className="size-8 animate-spin text-primary" />
-        <p className="text-sm">Loading your trip…</p>
-      </div>
+      <ThemedBackground>
+        <div className="flex min-h-[calc(100vh-5rem)] flex-col items-center justify-center gap-4 text-muted-foreground">
+          <LoaderCircle className="size-8 animate-spin text-gold" />
+          <p className="text-sm">Loading your trip…</p>
+        </div>
+      </ThemedBackground>
     )
   }
 
   if (status === 'denied') {
     return (
-      <div className="flex min-h-[calc(100vh-5rem)] flex-col items-center justify-center gap-5 px-4 text-center">
-        <span className="flex size-16 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
-          <Lock className="size-8" />
-        </span>
-        <div className="space-y-1.5">
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">This trip is private</h1>
-          <p className="max-w-md text-sm text-muted-foreground">
-            {isSignedIn
-              ? "This trip belongs to another account, so you can't view it."
-              : 'Sign in with the account that created this trip to view it.'}
-          </p>
-        </div>
-        {isSignedIn ? (
-          <Link to="/create-trip">
-            <Button className="rounded-full px-6">
-              <Compass className="mr-2 size-4" />
-              Plan a new trip
+      <ThemedBackground>
+        <div className="flex min-h-[calc(100vh-5rem)] flex-col items-center justify-center gap-5 px-4 text-center">
+          <span className="glass flex size-16 items-center justify-center rounded-2xl text-gold">
+            <Lock className="size-8" />
+          </span>
+          <div className="space-y-1.5">
+            <h1 className="font-serif text-2xl font-semibold tracking-tight text-foreground">This trip is private</h1>
+            <p className="max-w-md text-sm text-muted-foreground">
+              {isSignedIn
+                ? "This trip belongs to another account, so you can't view it."
+                : 'Sign in with the account that created this trip to view it.'}
+            </p>
+          </div>
+          {isSignedIn ? (
+            <Link to="/create-trip">
+              <Button className="gap-2 rounded-full bg-gold px-6 text-accent-foreground hover:bg-gold/90">
+                <Compass className="size-4" />
+                Plan a new trip
+              </Button>
+            </Link>
+          ) : (
+            <Button className="rounded-full bg-gold px-6 text-accent-foreground hover:bg-gold/90" onClick={() => requestSignIn()}>
+              Sign in
             </Button>
-          </Link>
-        ) : (
-          <Button className="rounded-full px-6" onClick={() => requestSignIn()}>
-            Sign in
-          </Button>
-        )}
-      </div>
+          )}
+        </div>
+      </ThemedBackground>
     )
   }
 
   if (status === 'notfound' || status === 'error') {
     const isNotFound = status === 'notfound'
     return (
-      <div className="flex min-h-[calc(100vh-5rem)] flex-col items-center justify-center gap-5 px-4 text-center">
-        <span className="flex size-16 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
-          <MapPinOff className="size-8" />
-        </span>
-        <div className="space-y-1.5">
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            {isNotFound ? 'Trip not found' : 'Something went wrong'}
-          </h1>
-          <p className="max-w-md text-sm text-muted-foreground">
-            {isNotFound
-              ? "We couldn't find a trip with this link. It may have been removed or the link is incorrect."
-              : 'We ran into a problem loading this trip. Please try again in a moment.'}
-          </p>
+      <ThemedBackground>
+        <div className="flex min-h-[calc(100vh-5rem)] flex-col items-center justify-center gap-5 px-4 text-center">
+          <span className="glass flex size-16 items-center justify-center rounded-2xl text-gold">
+            <MapPinOff className="size-8" />
+          </span>
+          <div className="space-y-1.5">
+            <h1 className="font-serif text-2xl font-semibold tracking-tight text-foreground">
+              {isNotFound ? 'Trip not found' : 'Something went wrong'}
+            </h1>
+            <p className="max-w-md text-sm text-muted-foreground">
+              {isNotFound
+                ? "We couldn't find a trip with this link. It may have been removed or the link is incorrect."
+                : 'We ran into a problem loading this trip. Please try again in a moment.'}
+            </p>
+          </div>
+          <Link to="/create-trip">
+            <Button className="gap-2 rounded-full bg-gold px-6 text-accent-foreground hover:bg-gold/90">
+              <Compass className="size-4" />
+              Plan a new trip
+            </Button>
+          </Link>
         </div>
-        <Link to="/create-trip">
-          <Button className="rounded-full px-6">
-            <Compass className="mr-2 size-4" />
-            Plan a new trip
-          </Button>
-        </Link>
-      </div>
+      </ThemedBackground>
     )
   }
 
   return (
-    <main className="relative min-h-[calc(100vh-5rem)] overflow-hidden bg-gradient-to-b from-sky-50/70 via-background to-background dark:from-slate-950/40">
-      <div className="pointer-events-none absolute -top-32 left-1/2 size-[28rem] -translate-x-1/2 rounded-full bg-cyan-300/10 blur-3xl" />
-
+    <ThemedBackground>
       <div className="relative mx-auto max-w-5xl space-y-12 px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
         <div className="flex items-center justify-between gap-4">
           <Link
             to="/create-trip"
-            className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+            className="glass inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium text-foreground/80 transition-colors hover:text-foreground"
           >
             <ArrowLeft className="size-4" />
             Plan another trip
@@ -171,7 +180,7 @@ function ViewTrip() {
             <Button
               variant="outline"
               size="sm"
-              className="gap-2 rounded-full text-destructive hover:bg-destructive/10 hover:text-destructive"
+              className="gap-2 rounded-full border-destructive/30 bg-background/60 text-destructive backdrop-blur hover:bg-destructive/10 hover:text-destructive"
               onClick={() => setConfirmOpen(true)}
             >
               <Trash2 className="size-4" />
@@ -180,9 +189,9 @@ function ViewTrip() {
           )}
         </div>
 
-        <InfoSection trip={trip} />
-        <Hotels trip={trip} destination={destination} />
-        <Itinerary trip={trip} destination={destination} />
+        <Reveal><InfoSection trip={trip} /></Reveal>
+        <Reveal delay={100}><Hotels trip={trip} destination={destination} /></Reveal>
+        <Reveal delay={150}><Itinerary trip={trip} destination={destination} /></Reveal>
       </div>
 
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
@@ -211,6 +220,31 @@ function ViewTrip() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+    </ThemedBackground>
+  )
+}
+
+// Shared luxury background: a full-page fixed image under a soft white wash,
+// so every state of this page matches the create-trip theme.
+function ThemedBackground({ children }) {
+  return (
+    <main className="relative min-h-[calc(100vh-5rem)] overflow-hidden">
+      <div className="fixed inset-0 -z-10">
+        <img
+          src={BG_IMAGE}
+          alt=""
+          aria-hidden="true"
+          className="h-full w-full object-cover"
+          onError={(e) => {
+            e.currentTarget.style.visibility = 'hidden'
+          }}
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-white/75 via-white/70 to-white/80" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,transparent_0%,rgba(255,255,255,0.35)_100%)]" />
+        <div className="animate-float pointer-events-none absolute -right-20 top-24 size-80 rounded-full bg-gold/15 blur-3xl" />
+        <div className="animate-float pointer-events-none absolute -left-16 bottom-24 size-96 rounded-full bg-primary/10 blur-3xl [animation-delay:1.5s]" />
+      </div>
+      <div className="relative">{children}</div>
     </main>
   )
 }

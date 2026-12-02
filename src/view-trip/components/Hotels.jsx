@@ -13,12 +13,12 @@ function Hotels({ trip, destination }) {
   return (
     <section className="space-y-5">
       <div className="flex items-center gap-3">
-        <span className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+        <span className="glass flex size-11 items-center justify-center rounded-xl text-gold">
           <BedDouble className="size-5" />
         </span>
         <div>
-          <h2 className="text-2xl font-bold tracking-tight text-foreground">Where to stay</h2>
-          <p className="text-sm text-muted-foreground">Hand-picked hotel recommendations for your trip.</p>
+          <p className="text-xs font-medium uppercase tracking-[0.18em] text-gold">Curated stays</p>
+          <h2 className="font-serif text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">Where to stay</h2>
         </div>
       </div>
 

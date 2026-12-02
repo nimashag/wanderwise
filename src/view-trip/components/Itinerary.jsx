@@ -45,25 +45,25 @@ function Itinerary({ trip, destination }) {
   return (
     <section className="space-y-6">
       <div className="flex items-center gap-3">
-        <span className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+        <span className="glass flex size-11 items-center justify-center rounded-xl text-gold">
           <CalendarRange className="size-5" />
         </span>
         <div>
-          <h2 className="text-2xl font-bold tracking-tight text-foreground">Your itinerary</h2>
-          <p className="text-sm text-muted-foreground">A day-by-day plan crafted around your trip.</p>
+          <p className="text-xs font-medium uppercase tracking-[0.18em] text-gold">Day by day</p>
+          <h2 className="font-serif text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">Your itinerary</h2>
         </div>
       </div>
 
-      <div className="relative space-y-10 before:absolute before:left-[15px] before:top-2 before:h-[calc(100%-1rem)] before:w-px before:bg-gradient-to-b before:from-blue-600 before:via-cyan-500 before:to-teal-400 sm:before:left-[19px]">
+      <div className="relative space-y-10 before:absolute before:left-[17px] before:top-2 before:h-[calc(100%-1rem)] before:w-px before:bg-gradient-to-b before:from-gold before:via-gold/60 before:to-primary/40 sm:before:left-[21px]">
         {days.map((day, index) => (
-          <div key={day.label ?? index} className="relative pl-10 sm:pl-14">
+          <div key={day.label ?? index} className="relative pl-12 sm:pl-16">
             {/* Timeline node */}
-            <span className="absolute left-0 top-0 flex size-8 items-center justify-center rounded-full bg-gradient-to-br from-blue-600 to-teal-500 text-sm font-bold text-white shadow-md sm:size-10">
+            <span className="absolute left-0 top-0 flex size-9 items-center justify-center rounded-full bg-gold font-serif text-sm font-semibold text-accent-foreground shadow-lg shadow-black/20 ring-4 ring-background/70 sm:size-11">
               {index + 1}
             </span>
 
             <div className="mb-4">
-              <h3 className="text-lg font-semibold tracking-tight text-foreground">{day.label}</h3>
+              <h3 className="font-serif text-lg font-semibold tracking-tight text-foreground sm:text-xl">{day.label}</h3>
               {day.theme && <p className="text-sm text-muted-foreground">{day.theme}</p>}
             </div>
 

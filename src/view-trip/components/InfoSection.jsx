@@ -38,7 +38,7 @@ function InfoSection({ trip }) {
   }
 
   return (
-    <section className="group relative h-72 w-full overflow-hidden rounded-3xl border border-border/60 bg-gradient-to-br from-blue-700 via-cyan-600 to-teal-500 shadow-xl shadow-slate-900/10 sm:h-80 lg:h-[26rem]">
+    <section className="group relative h-72 w-full overflow-hidden rounded-[2rem] border border-white/20 bg-primary shadow-2xl shadow-black/25 sm:h-80 lg:h-[26rem]">
       {/* Full-bleed scenic photo of the destination */}
       <PlaceImage
         query={photoQuery}
@@ -66,7 +66,7 @@ function InfoSection({ trip }) {
 
       {/* Bottom content: title (with flag accent) + detail chips */}
       <div className="absolute inset-x-0 bottom-0 flex flex-col gap-4 p-6 sm:p-8 lg:p-10">
-        <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-white backdrop-blur-md">
+        <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-gold/40 bg-gold/15 px-3 py-1 text-xs font-medium uppercase tracking-[0.18em] text-gold backdrop-blur-md">
           <MapPin className="size-3.5" />
           Your trip
         </span>
@@ -79,7 +79,7 @@ function InfoSection({ trip }) {
               className="h-9 w-auto shrink-0 rounded-md shadow-md ring-1 ring-white/30 sm:h-11 lg:h-12"
             />
           )}
-          <h1 className="text-3xl font-bold leading-tight tracking-tight text-white drop-shadow-md sm:text-4xl lg:text-5xl">
+          <h1 className="font-serif text-3xl font-semibold leading-tight tracking-tight text-white drop-shadow-md sm:text-4xl lg:text-5xl">
             {destination}
           </h1>
         </div>
