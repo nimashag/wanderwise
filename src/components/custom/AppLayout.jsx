@@ -1,6 +1,7 @@
 import { Outlet, useLocation } from 'react-router-dom'
 import { Toaster } from 'sonner'
 import Header from './Header.jsx'
+import Footer from './Footer.jsx'
 import SignInDialog from './SignInDialog.jsx'
 import { AuthProvider } from '@/context/AuthContext'
 
@@ -16,6 +17,7 @@ function AppLayout() {
       <main className={isHome ? '' : 'pt-20'}>
         <Outlet />
       </main>
+      <Footer />
       <SignInDialog />
       <Toaster position="top-right" richColors closeButton />
     </AuthProvider>
