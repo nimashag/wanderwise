@@ -18,13 +18,18 @@ const firebaseConfig = {
 
 export const app = initializeApp(firebaseConfig)
 
-// Use initializeFirestore (not getFirestore) so we can enable auto long-polling.
+// Use initializeFirestore (not getFirestore) so we can control the transport.
 // Firestore's default streaming transport (WebChannel/QUIC) is sometimes
 // silently blocked or buffered behind CDNs, proxies, or on some hosts (e.g. a
-// Vercel deployment) — which makes writes hang forever with no error. Auto
-// long-polling detects that and falls back to plain HTTP so writes complete.
+// Vercel deployment) — which makes writes hang forever with no error.
+//
+// We FORCE long-polling rather than auto-detect: auto-detection first probes
+// the streaming transport, and on hosts where that transport is silently
+// buffered (not refused) the probe itself can hang, so the fallback never
+// kicks in and setDoc() never resolves. Forcing long-polling skips the probe
+// and uses plain HTTP from the first request, which completes reliably.
 export const db = initializeFirestore(app, {
-  experimentalAutoDetectLongPolling: true,
+  experimentalForceLongPolling: true,
 })
 
 export const auth = getAuth(app)
