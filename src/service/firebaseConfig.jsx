@@ -3,7 +3,7 @@
 // by Firestore security rules — but keeping it in env keeps all config in one
 // place and consistent with the other keys.
 import { initializeApp } from 'firebase/app'
-import { getFirestore } from 'firebase/firestore'
+import { initializeFirestore } from 'firebase/firestore'
 import { getAuth, GoogleAuthProvider } from 'firebase/auth'
 
 const firebaseConfig = {
@@ -17,6 +17,15 @@ const firebaseConfig = {
 }
 
 export const app = initializeApp(firebaseConfig)
-export const db = getFirestore(app)
+
+// Use initializeFirestore (not getFirestore) so we can enable auto long-polling.
+// Firestore's default streaming transport (WebChannel/QUIC) is sometimes
+// silently blocked or buffered behind CDNs, proxies, or on some hosts (e.g. a
+// Vercel deployment) — which makes writes hang forever with no error. Auto
+// long-polling detects that and falls back to plain HTTP so writes complete.
+export const db = initializeFirestore(app, {
+  experimentalAutoDetectLongPolling: true,
+})
+
 export const auth = getAuth(app)
 export const googleProvider = new GoogleAuthProvider()
