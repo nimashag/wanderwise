@@ -146,12 +146,19 @@ function CreateTrip() {
     // Add a new document in collection "AITrips"
     const tripData = parseTripJson(TripData)
     const docID=Date.now().toString()
+
+    if (!user?.email) {
+      throw new Error('You must be signed in to save a trip.')
+    }
+
+    console.log('Saving trip to Firestore…', { docID, userEmail: user.email })
     await setDoc(doc(db, "AITrips", docID), {
       userSelection:formData,
       tripData,
       userEmail:user.email,
       id:docID,
 });
+    console.log('setDoc resolved for', docID)
     return docID
   }
 
