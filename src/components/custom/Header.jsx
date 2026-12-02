@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/context/auth-context'
 import UserMenu from './UserMenu.jsx'
 
 function Header() {
   const { isSignedIn, requestSignIn } = useAuth()
+  const { pathname } = useLocation()
   const [scrolled, setScrolled] = useState(false)
 
   useEffect(() => {
@@ -15,11 +16,21 @@ function Header() {
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
-  // Over the hero (top of page) the bar is fully transparent with light text.
-  // After scrolling it becomes a slim frosted bar with normal text.
-  const navLinkColor = scrolled
+  // The home page opens on a dark hero image, so the unscrolled header uses
+  // light text. The planning pages (create / view / my trips) open on a light
+  // washed background, so there the unscrolled header needs dark text.
+  const hasDarkHero = pathname === '/'
+  // "Light top" = dark text needed at the top of the page.
+  const lightTop = !hasDarkHero
+
+  // Over the hero (top of page) the bar is fully transparent. After scrolling
+  // it becomes a slim frosted bar with normal text.
+  const navLinkColor = scrolled || lightTop
     ? 'text-muted-foreground hover:bg-muted hover:text-foreground'
     : 'text-white/80 hover:bg-white/15 hover:text-white'
+
+  // Dark text applies after scroll, or on light-top pages even before scroll.
+  const darkText = scrolled || lightTop
 
   return (
     <header
@@ -38,7 +49,7 @@ function Header() {
           <img src="/logo.png" alt="" className="size-10 rounded-xl object-contain" />
           <span
             className={`font-serif text-2xl font-semibold tracking-tight transition-colors ${
-              scrolled ? 'text-foreground' : 'text-white'
+              darkText ? 'text-foreground' : 'text-white'
             }`}
           >
             Wander<span className="text-gold">wise</span>
@@ -66,7 +77,7 @@ function Header() {
             <Button
               size="sm"
               className={`rounded-full px-5 transition-colors ${
-                scrolled
+                darkText
                   ? 'bg-primary text-primary-foreground hover:bg-primary/85'
                   : 'bg-gold text-accent-foreground hover:bg-gold/90'
               }`}

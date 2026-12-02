@@ -55,7 +55,7 @@ function MyTripCard({ trip, onDelete }) {
   return (
     <Link
       to={`/view-trip/${trip.id}`}
-      className="group relative flex flex-col overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg"
+      className="glass group relative flex flex-col overflow-hidden rounded-2xl transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:shadow-black/15"
     >
       <div className="relative h-44 w-full overflow-hidden bg-muted">
         {flagUrl ? (
@@ -81,26 +81,26 @@ function MyTripCard({ trip, onDelete }) {
       </div>
 
       <div className="flex flex-1 flex-col gap-3 p-4">
-        <h3 className="line-clamp-1 text-base font-semibold tracking-tight text-foreground">
+        <h3 className="line-clamp-1 font-serif text-lg font-semibold tracking-tight text-foreground">
           {destination}
         </h3>
 
         <div className="mt-auto flex flex-wrap gap-2 text-xs text-muted-foreground">
           {days && (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 font-medium">
-              <CalendarDays className="size-3.5" />
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-background/70 px-2.5 py-1 font-medium">
+              <CalendarDays className="size-3.5 text-gold" />
               {days}
             </span>
           )}
           {selection.budget && (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 font-medium">
-              <Coins className="size-3.5" />
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-background/70 px-2.5 py-1 font-medium">
+              <Coins className="size-3.5 text-gold" />
               {selection.budget}
             </span>
           )}
           {selection.travelers && (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 font-medium">
-              <UsersRound className="size-3.5" />
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-background/70 px-2.5 py-1 font-medium">
+              <UsersRound className="size-3.5 text-gold" />
               {selection.travelers}
             </span>
           )}
