@@ -104,7 +104,7 @@ function DestinationAutocomplete({ apiKey, onSelect }) {
         role="combobox"
         aria-autocomplete="list"
         aria-expanded={suggestions.length > 0}
-        className="h-14 rounded-xl border-border bg-background pl-12 pr-4 text-base shadow-sm transition-shadow placeholder:text-muted-foreground focus-visible:border-blue-600 focus-visible:ring-4 focus-visible:ring-blue-600/15"
+        className="h-14 rounded-xl border-border/70 bg-background/80 pl-12 pr-4 text-base shadow-sm backdrop-blur transition-shadow placeholder:text-muted-foreground focus-visible:border-gold focus-visible:ring-4 focus-visible:ring-gold/20"
       />
       {suggestions.length > 0 && (
         <ul className="absolute z-50 mt-2 max-h-72 w-full overflow-auto rounded-xl border border-border bg-background p-1 shadow-lg" role="listbox">

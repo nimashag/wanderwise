@@ -18,13 +18,6 @@ const HERO_SLIDES = [
       'https://images.unsplash.com/photo-1545569341-9eb8b30979d9?auto=format&fit=crop&w=2400&q=80',
     alt: 'A pagoda and traditional streets in Kyoto, Japan',
   },
-  // {
-  //   name: 'Maldives',
-  //   country: 'Indian Ocean',
-  //   image:
-  //     'https://images.unsplash.com/photo-1573843981267-be1999ff37cd?auto=format&fit=crop&w=2400&q=80',
-  //   alt: 'A palm-fringed white-sand beach and turquoise water in the Maldives',
-  // },
   {
     name: 'Sydney',
     country: 'Australia',

@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { CalendarDays, Coins, LoaderCircle, UsersRound } from 'lucide-react'
+import { ArrowRight, CalendarDays, Coins, LoaderCircle, MapPin, Sparkles, UsersRound } from 'lucide-react'
 import DestinationAutocomplete from '@/components/custom/DestinationAutocomplete'
+import Reveal from '@/components/custom/Reveal'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { AI_PROMPT, SelectBudgetOptions, SelectTravelsList } from '@/constants/options'
@@ -10,6 +11,10 @@ import { doc, setDoc } from "firebase/firestore";
 import { db } from '@/service/firebaseConfig'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '@/context/auth-context'
+
+// Cinematic banner image behind the page header, in the same style as the home hero.
+const HERO_IMAGE =
+  'https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=2400&q=80'
 
 // Extract the trip JSON from the model's response. Gemini sometimes wraps the
 // JSON in ```json fences and/or adds a sentence of prose before/after it, which
@@ -163,38 +168,62 @@ function CreateTrip() {
   }
 
   return (
-    <main className="relative min-h-[calc(100vh-5rem)] overflow-hidden bg-gradient-to-b from-sky-50/70 via-background to-background dark:from-slate-950/40">
-      <div className="pointer-events-none absolute -top-32 left-1/2 size-[28rem] -translate-x-1/2 rounded-full bg-cyan-300/10 blur-3xl" />
+    <main className="relative min-h-[calc(100vh-5rem)] overflow-hidden">
+      {/* Full-page cinematic background image, fixed while the form scrolls over it */}
+      <div className="fixed inset-0 -z-10">
+        <img
+          src={HERO_IMAGE}
+          alt=""
+          aria-hidden="true"
+          className="h-full w-full object-cover"
+          onError={(e) => {
+            e.currentTarget.style.visibility = 'hidden'
+          }}
+        />
+        {/* Light overlays: a soft white wash keeps the whole page bright and airy
+            while the image stays visible behind the glass card */}
+        <div className="absolute inset-0 bg-gradient-to-b from-white/70 via-white/60 to-white/75" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,transparent_0%,rgba(255,255,255,0.35)_100%)]" />
+        {/* Floating gold glows for a touch of warmth */}
+        <div className="animate-float pointer-events-none absolute -right-20 top-24 size-80 rounded-full bg-gold/20 blur-3xl" />
+        <div className="animate-float pointer-events-none absolute -left-16 bottom-24 size-96 rounded-full bg-primary/10 blur-3xl [animation-delay:1.5s]" />
+      </div>
 
-      <div className="relative mx-auto max-w-5xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
-        <div className="mx-auto mb-10 max-w-2xl text-center sm:mb-12">
-          <span className="mb-4 inline-flex items-center rounded-full border border-primary/15 bg-primary/5 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-primary">
+      <div className="relative mx-auto max-w-3xl px-4 pb-24 pt-16 sm:px-6 sm:pt-20 lg:px-8">
+        <Reveal className="mx-auto mb-10 max-w-2xl text-center sm:mb-12">
+          <span className="inline-flex w-fit items-center gap-2 rounded-full border border-gold/40 bg-gold/15 px-4 py-1.5 text-xs font-medium uppercase tracking-[0.18em] text-gold backdrop-blur-md">
+            <Sparkles className="size-3.5" />
             Your next adventure
           </span>
-          <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl lg:text-5xl">
-            Let’s plan a trip that feels like{" "}
-            <span className="bg-gradient-to-r from-blue-700 via-cyan-600 to-teal-500 bg-clip-text text-transparent">
-              you
-            </span>
+          <h1 className="mt-5 font-serif text-4xl font-semibold leading-[1.08] tracking-tight text-foreground drop-shadow-sm sm:text-5xl lg:text-6xl">
+            Journeys designed
+            <span className="mt-1 block italic text-gold">around you</span>
           </h1>
-          <p className="mt-4 text-base leading-7 text-muted-foreground sm:text-lg">
+          <p className="mx-auto mt-5 max-w-xl text-pretty text-base leading-relaxed text-foreground/70 sm:text-lg">
             Tell us a little about where you’re going and what you enjoy. We’ll
-            help shape a trip around your plans.
+            shape a flawless, personalized itinerary around your plans.
           </p>
-        </div>
+        </Reveal>
 
-        <section className="mx-auto max-w-3xl rounded-3xl border border-border/70 bg-card/90 p-5 shadow-xl shadow-slate-900/5 backdrop-blur sm:p-8 lg:p-10">
-          <div className="space-y-9">
+        <Reveal
+          as="section"
+          delay={120}
+          className="glass mx-auto max-w-2xl rounded-[2rem] p-6 shadow-2xl shadow-black/20 sm:p-9 lg:p-10"
+        >
+          <div className="space-y-10">
             <div>
-              <div className="mb-4 flex items-start gap-3">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-sm font-bold text-primary">
-                  1
+              <div className="mb-4 flex items-start gap-4">
+                <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/10">
+                  <MapPin className="size-5" />
                 </span>
                 <div>
-                  <h2 className="text-lg font-semibold tracking-tight text-foreground">
-                    Where would you like to go?
-                  </h2>
-                  <p className="mt-1 text-sm text-muted-foreground">
+                  <div className="flex items-center gap-2">
+                    <span className="font-serif text-sm font-semibold text-gold">01</span>
+                    <h2 className="font-serif text-xl font-semibold tracking-tight text-foreground">
+                      Where would you like to go?
+                    </h2>
+                  </div>
+                  <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
                     Search for a city or destination.
                   </p>
                 </div>
@@ -212,7 +241,7 @@ function CreateTrip() {
                 </p>
               )}
               {destination && (
-                <p className="mt-3 rounded-xl bg-muted/60 px-4 py-3 text-sm text-muted-foreground">
+                <p className="mt-3 rounded-xl border border-gold/30 bg-gold/10 px-4 py-3 text-sm text-muted-foreground">
                   Selected destination:{" "}
                   <span className="font-medium text-foreground">
                     {destination.label}
@@ -221,22 +250,27 @@ function CreateTrip() {
               )}
             </div>
 
+            <div className="h-px bg-border/60" />
+
             <div>
-              <div className="mb-4 flex items-start gap-3">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                  <CalendarDays className="size-4" />
+              <div className="mb-4 flex items-start gap-4">
+                <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/10">
+                  <CalendarDays className="size-5" />
                 </span>
                 <div>
-                  <h2 className="text-lg font-semibold tracking-tight text-foreground">
-                    How long is your trip?
-                  </h2>
-                  <p className="mt-1 text-sm text-muted-foreground">
+                  <div className="flex items-center gap-2">
+                    <span className="font-serif text-sm font-semibold text-gold">02</span>
+                    <h2 className="font-serif text-xl font-semibold tracking-tight text-foreground">
+                      How long is your trip?
+                    </h2>
+                  </div>
+                  <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
                     Enter the number of days you’ll be away (1–4 days).
                   </p>
                 </div>
               </div>
               <Input
-                className="h-14 rounded-xl bg-background px-4 text-base shadow-sm placeholder:text-muted-foreground focus-visible:border-blue-600 focus-visible:ring-4 focus-visible:ring-blue-600/15"
+                className="h-14 rounded-xl border-border/70 bg-background/80 px-4 text-base shadow-sm backdrop-blur placeholder:text-muted-foreground focus-visible:border-gold focus-visible:ring-4 focus-visible:ring-gold/20"
                 placeholder="For example, 3 days"
                 type="number"
                 min={1}
@@ -246,16 +280,21 @@ function CreateTrip() {
               />
             </div>
 
+            <div className="h-px bg-border/60" />
+
             <div>
-              <div className="mb-4 flex items-start gap-3">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                  <Coins className="size-4" />
+              <div className="mb-4 flex items-start gap-4">
+                <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/10">
+                  <Coins className="size-5" />
                 </span>
                 <div>
-                  <h2 className="text-lg font-semibold tracking-tight text-foreground">
-                    What’s your budget?
-                  </h2>
-                  <p className="mt-1 text-sm text-muted-foreground">
+                  <div className="flex items-center gap-2">
+                    <span className="font-serif text-sm font-semibold text-gold">03</span>
+                    <h2 className="font-serif text-xl font-semibold tracking-tight text-foreground">
+                      What’s your budget?
+                    </h2>
+                  </div>
+                  <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
                     Your budget is for activities and dining.
                   </p>
                 </div>
@@ -267,15 +306,15 @@ function CreateTrip() {
                     type="button"
                     aria-pressed={formData.budget === item.title}
                     onClick={() => handleInputChange("budget", item.title)}
-                    className={`rounded-2xl border p-4 text-left transition-colors hover:border-primary/40 hover:bg-primary/[0.02] sm:p-5 ${formData.budget === item.title ? "border-primary bg-primary/5 ring-2 ring-primary/20" : "border-border/80 bg-background"}`}
+                    className={`group rounded-2xl border p-5 text-left transition-all duration-300 hover:-translate-y-1 hover:shadow-xl ${formData.budget === item.title ? "border-gold bg-gold/10 ring-2 ring-gold/30" : "border-border/70 bg-background/70 hover:border-gold/40"}`}
                   >
-                    <span className="mb-3 flex size-11 items-center justify-center rounded-xl bg-muted text-2xl">
+                    <span className={`mb-3 flex size-12 items-center justify-center rounded-xl text-2xl transition-colors ${formData.budget === item.title ? "bg-gold text-accent-foreground" : "bg-primary/10 group-hover:bg-gold group-hover:text-accent-foreground"}`}>
                       {item.icon}
                     </span>
-                    <h3 className="font-semibold text-foreground">
+                    <h3 className="font-serif text-base font-semibold text-foreground">
                       {item.title}
                     </h3>
-                    <p className="mt-1 text-sm leading-5 text-muted-foreground">
+                    <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
                       {item.desc}
                     </p>
                   </button>
@@ -283,16 +322,21 @@ function CreateTrip() {
               </div>
             </div>
 
+            <div className="h-px bg-border/60" />
+
             <div>
-              <div className="mb-4 flex items-start gap-3">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                  <UsersRound className="size-4" />
+              <div className="mb-4 flex items-start gap-4">
+                <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/10">
+                  <UsersRound className="size-5" />
                 </span>
                 <div>
-                  <h2 className="text-lg font-semibold tracking-tight text-foreground">
-                    Who’s coming along?
-                  </h2>
-                  <p className="mt-1 text-sm text-muted-foreground">
+                  <div className="flex items-center gap-2">
+                    <span className="font-serif text-sm font-semibold text-gold">04</span>
+                    <h2 className="font-serif text-xl font-semibold tracking-tight text-foreground">
+                      Who’s coming along?
+                    </h2>
+                  </div>
+                  <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
                     Choose the option that best describes your group.
                   </p>
                 </div>
@@ -304,16 +348,16 @@ function CreateTrip() {
                     type="button"
                     aria-pressed={formData.travelers === item.people}
                     onClick={() => handleInputChange("travelers", item.people)}
-                    className={`flex items-start gap-4 rounded-2xl border p-4 text-left transition-colors hover:border-primary/40 hover:bg-primary/[0.02] sm:p-5 ${formData.travelers === item.people ? "border-primary bg-primary/5 ring-2 ring-primary/20" : "border-border/80 bg-background"}`}
+                    className={`group flex items-start gap-4 rounded-2xl border p-5 text-left transition-all duration-300 hover:-translate-y-1 hover:shadow-xl ${formData.travelers === item.people ? "border-gold bg-gold/10 ring-2 ring-gold/30" : "border-border/70 bg-background/70 hover:border-gold/40"}`}
                   >
-                    <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-muted text-2xl">
+                    <span className={`flex size-12 shrink-0 items-center justify-center rounded-xl text-2xl transition-colors ${formData.travelers === item.people ? "bg-gold text-accent-foreground" : "bg-primary/10 group-hover:bg-gold group-hover:text-accent-foreground"}`}>
                       {item.icon}
                     </span>
                     <div>
-                      <h3 className="font-semibold text-foreground">
+                      <h3 className="font-serif text-base font-semibold text-foreground">
                         {item.title}
                       </h3>
-                      <p className="mt-1 text-sm leading-5 text-muted-foreground">
+                      <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
                         {item.desc}
                       </p>
                     </div>
@@ -322,18 +366,20 @@ function CreateTrip() {
               </div>
             </div>
 
-            <div className="flex justify-end border-t border-border/70 pt-6">
+            <div className="flex justify-end border-t border-border/60 pt-8">
               <Button
                 onClick={onGenerateTrip}
                 disabled={loading}
-                className="h-12 w-full rounded-xl text-base font-semibold shadow-md shadow-primary/15 sm:w-auto sm:min-w-52"
+                size="lg"
+                className="h-12 w-full gap-2 rounded-full bg-gold px-8 text-sm font-semibold tracking-wide text-accent-foreground shadow-xl shadow-black/20 transition-transform hover:bg-gold/90 hover:-translate-y-0.5 sm:w-auto sm:min-w-56"
               >
-                {loading && <LoaderCircle className="mr-2 size-4 animate-spin" aria-hidden="true" />}
-                {loading ? 'Generating and saving trip…' : 'Generate Trip'}
+                {loading
+                  ? <><LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> Generating and saving trip…</>
+                  : <>Generate my journey <ArrowRight className="size-4" /></>}
               </Button>
             </div>
           </div>
-        </section>
+        </Reveal>
       </div>
     </main>
   );
