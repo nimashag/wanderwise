@@ -16,6 +16,10 @@ WanderWise is an AI-powered trip planner built as a React single-page web applic
 
 <img width="1671" height="790" alt="WanderWise AI Trip Planner Architecture" src="https://github.com/user-attachments/assets/24f770df-06b8-4ec6-a418-40d57e47e73c" />
 
+## Demo Video
+
+https://github.com/user-attachments/assets/bac36cac-f28f-46a7-9189-4b1cc771f2d8
+
 ## Technology stack
 
 - **Frontend:** React 19, Vite, React Router
