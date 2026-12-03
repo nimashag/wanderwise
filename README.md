@@ -12,9 +12,9 @@ WanderWise is an AI-powered trip planner built as a React single-page web applic
 - Save, list, view, and delete trips stored in Firestore.
 - Restrict access to saved trips using Firestore security rules.
 
-## Architecture
+## High Level System Architecture
 
-
+<img width="1671" height="790" alt="WanderWise AI Trip Planner Architecture" src="https://github.com/user-attachments/assets/24f770df-06b8-4ec6-a418-40d57e47e73c" />
 
 ## Technology stack
 
