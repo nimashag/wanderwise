@@ -1,79 +1,117 @@
 # WanderWise
 
-An AI-powered trip planner. Describe where you're going, how long, your budget,
-and who's coming, and WanderWise generates a day-by-day itinerary with hotel
-suggestions, complete with real place photos. Trips are saved to your account so
-you can revisit them from **My Trips**.
-
-Built with React 19, Vite, Tailwind CSS, Firebase (Firestore), Google Gemini,
-and the Google Maps / Places API.
+WanderWise is an AI-powered trip planner built as a React single-page web application. A signed-in user enters a destination, trip length, budget, and travel group. Google Gemini generates a trip plan with hotel suggestions and a day-by-day itinerary. The app saves the plan in Firebase Cloud Firestore so the user can view its details later or find it in **My Trips**.
 
 ## Features
 
-- **AI trip generation** — Gemini builds a structured itinerary + hotel list.
-- **Destination autocomplete** — Google Places (New) search.
-- **Real place photos** — place name → Places photo reference → photo URL, with
-  Wikipedia / Openverse fallbacks.
-- **Google sign-in** — persists across reloads; trips are tied to your account.
-- **My Trips** — your saved trips, queried from Firestore by email.
+- Create trip plans for a selected destination, duration, budget, and group size (the current form supports trips of 1–4 days).
+- Generate hotel suggestions and daily activities with Google Gemini.
+- Search destinations with Google Places Autocomplete.
+- Show place photos using Google Places, with Wikipedia.
+- Sign in and out with Google through Firebase Authentication.
+- Save, list, view, and delete trips stored in Firestore.
+- Restrict access to saved trips using Firestore security rules.
+
+## Architecture
+
+
+
+## Technology stack
+
+- **Frontend:** React 19, Vite, React Router
+- **UI and styling:** Tailwind CSS, shadcn/ui-style reusable components, Lucide icons
+- **Authentication and database:** Firebase Authentication and Cloud Firestore
+- **AI:** Google Gemini (`gemini-3.1-flash-lite`)
+- **Location search and photos:** Google Maps JavaScript API / Places API, with Wikipedia and Openverse photo fallbacks
+
+
+## How trip creation works
+
+1. The user completes the trip form. If they are not signed in, the app asks them to sign in with Google and then resumes generation.
+2. The frontend builds a prompt from the selected destination, duration, budget, and travelers.
+3. The frontend sends the prompt to Gemini directly, unless the optional Cloud Function proxy is enabled.
+4. The returned JSON trip plan is parsed by the frontend and saved in the `AITrips` Firestore collection with the user's selection and email.
+5. The app opens the new trip's detail page. **My Trips** queries saved plans for the signed-in user's email.
 
 ## Prerequisites
 
-- Node.js 18+ and npm
-- A Firebase project with a Firestore **(default)** database
-- Google Cloud API keys (see env vars below)
+- Node.js 18 or newer and npm
+- A Firebase project with Google sign-in enabled in Firebase Authentication
+- A Cloud Firestore **(default)** database with the rules in `firestore.rules` published
+- A Google Maps Platform key with the APIs required for the Places autocomplete and photo features enabled
+- A Google AI Studio Gemini API key (unless using the Cloud Function proxy)
 
-## Getting started
+## Setup
 
-```bash
-npm install
-cp .env.example .env.local   # then fill in your own values
-npm run dev
-```
+1. Install the frontend dependencies:
 
-Open the URL Vite prints (default http://localhost:5173).
+   ```bash
+   npm install
+   ```
+
+2. Create a `.env.local` file in the project root and add the values described in [Environment variables](#environment-variables). The repository does not include an `.env.example` file.
+
+3. Start the development server:
+
+   ```bash
+   npm run dev
+   ```
+
+4. Open the local URL printed by Vite (usually `http://localhost:5173`).
 
 ## Environment variables
 
-Create `.env.local` (git-ignored) from `.env.example`. All vars are prefixed
-with `VITE_` so Vite exposes them to the client.
+Vite exposes variables prefixed with `VITE_` to browser code. Set the Firebase web app configuration values for your Firebase project.
 
-| Variable | Purpose |
-| --- | --- |
-| `VITE_GOOGLE_PLACE_API_KEY` | Google Maps / Places API (New) — autocomplete + place photos. Requires a billing-enabled key with **Places API (New)** and **Maps JavaScript API** enabled. |
-| `VITE_GOOGLE_GEMINI_AI_API_KEY` | Google Gemini API key (Google AI Studio) — AI trip generation. |
-| `VITE_GOOGLE_AUTH_CLIENT_ID` | Google OAuth 2.0 client ID — "Sign in with Google". |
-| `VITE_FIREBASE_API_KEY` | Firebase web API key. |
-| `VITE_FIREBASE_AUTH_DOMAIN` | Firebase auth domain. |
-| `VITE_FIREBASE_PROJECT_ID` | Firebase project ID. |
-| `VITE_FIREBASE_STORAGE_BUCKET` | Firebase storage bucket. |
-| `VITE_FIREBASE_MESSAGING_SENDER_ID` | Firebase messaging sender ID. |
-| `VITE_FIREBASE_APP_ID` | Firebase app ID. |
-| `VITE_FIREBASE_MEASUREMENT_ID` | Firebase Analytics measurement ID (optional). |
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `VITE_FIREBASE_API_KEY` | Yes | Firebase web app API key |
+| `VITE_FIREBASE_AUTH_DOMAIN` | Yes | Firebase Authentication domain |
+| `VITE_FIREBASE_PROJECT_ID` | Yes | Firebase project ID |
+| `VITE_FIREBASE_STORAGE_BUCKET` | Yes | Firebase storage bucket configuration |
+| `VITE_FIREBASE_MESSAGING_SENDER_ID` | Yes | Firebase messaging sender ID |
+| `VITE_FIREBASE_APP_ID` | Yes | Firebase web app ID |
+| `VITE_FIREBASE_MEASUREMENT_ID` | No | Firebase measurement ID; not needed for the core app flow |
+| `VITE_GOOGLE_PLACE_API_KEY` | For Places features | Google Maps / Places API key used for destination autocomplete and place photos |
+| `VITE_GOOGLE_GEMINI_AI_API_KEY` | Direct Gemini mode | Gemini API key used by the browser when the proxy is disabled |
+| `VITE_USE_AI_PROXY` | No | Set to `true` to send generation requests through the deployed Firebase callable function |
 
-> The Firebase web config values are not secret — they identify the project to
-> the client. Access is enforced by Firestore security rules, not by hiding
-> these values.
+The Firebase web configuration identifies the Firebase project and is intended for client applications; Firestore security rules control access to trip documents. Google Maps and Gemini keys used in browser mode are client-side configuration, so configure appropriate restrictions and quotas in their provider consoles. In proxy mode, the Gemini key is stored as a Cloud Functions secret instead of a Vite variable.
 
-## Scripts
+## Firestore data and access
+
+Trip documents are stored in the `AITrips` collection. A document includes:
+
+- `userSelection`: the trip form selections
+- `tripData`: the parsed Gemini itinerary and hotel suggestions
+- `userEmail`: the email associated with the trip owner
+- `id`: the trip document ID
+
+The rules in `firestore.rules` allow a signed-in user to create a trip with their own authenticated email and read, update, or delete only documents whose `userEmail` matches their authenticated email. Publish these rules to the Firebase project before using trip storage.
+
+
+## Available scripts
 
 | Command | Description |
 | --- | --- |
-| `npm run dev` | Start the Vite dev server with HMR. |
-| `npm run build` | Build for production into `dist/`. |
-| `npm run preview` | Preview the production build locally. |
-| `npm run lint` | Run ESLint. |
+| `npm run dev` | Start the Vite development server with hot module replacement |
+| `npm run build` | Build the production frontend into `dist/` |
+| `npm run preview` | Preview the production build locally |
+| `npm run lint` | Run ESLint |
 
-## Project structure
+## Main project structure
 
-```
+```text
 src/
-  components/custom/   App-specific components (Header, auth, PlaceImage, …)
-  components/ui/       Reusable UI primitives (button, dialog, input)
-  context/             Auth provider + useAuth hook
-  create-trip/         Trip creation form
-  my-trips/            Saved trips listing
-  view-trip/           Single trip view (hero, hotels, itinerary)
-  service/             Firebase + Gemini integration
-  lib/                 Helpers (Google Maps loader, country flags, utils)
+  components/custom/   App-specific layout and interface components
+  components/ui/       Reusable UI primitives, including button, dialog, and input
+  context/             Firebase authentication context and hook
+  create-trip/         Trip creation form and generation flow
+  my-trips/            Saved trips list
+  view-trip/           Individual trip details, hotels, and itinerary
+  service/             Firebase setup, Gemini integration, and prompt
+  lib/                 Google Maps loader and shared helpers
+functions/
+  index.js             Optional Firebase callable function for Gemini
+firestore.rules        Firestore ownership and access rules
 ```
